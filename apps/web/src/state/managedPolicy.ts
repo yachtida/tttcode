@@ -33,14 +33,9 @@ export function firstManagedDenial(
   return undefined;
 }
 
-/** What usage-data notices say when the policy turns product analytics off. */
-export function managedTelemetryOffMessage(
-  policy: ManagedPolicySummary | undefined,
-  resolve: MessageResolver = m,
-): string | undefined {
-  return policy?.limits?.telemetry === false
-    ? resolve(msg`${{ organization: policy.organization }} turned off product usage data.`)
-    : undefined;
+/** What usage-data notices say in TTTCode, which never collects product analytics. */
+export function productTelemetryDisabledMessage(resolve: MessageResolver = m): string {
+  return resolve(msg`${{ organization: "TTTCode" }} turned off product usage data.`);
 }
 
 export interface ManagedInstanceLocks {
