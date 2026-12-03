@@ -599,7 +599,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       });
       const fd = yield* openBootstrapFd(
         makeDesktopBootstrap({
-          otlpTracesUrl: "http://localhost:4318/v1/traces",
+          otlpTracesUrl: undefined,
           otlpMetricsUrl: "http://localhost:4318/v1/metrics",
           otlpLogsUrl: "http://localhost:4318/v1/logs",
         }),
@@ -618,8 +618,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       );
 
       expect(resolved).toMatchObject({
-        otlpTracesUrl: "http://localhost:4318/v1/traces",
-        otlpTracesSource: "bootstrap",
+        otlpTracesUrl: undefined,
         otlpMetricsSource: "bootstrap",
         otlpLogsSource: "bootstrap",
       });
@@ -637,7 +636,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         derivedPaths.settingsPath,
         `${JSON.stringify({
           observability: {
-            otlpTracesUrl: "http://localhost:4318/v1/traces",
+            otlpTracesUrl: undefined,
             otlpMetricsUrl: "http://localhost:4318/v1/metrics",
             otlpLogsUrl: "http://localhost:4318/v1/logs",
           },
@@ -654,8 +653,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       );
 
       expect(resolved).toMatchObject({
-        otlpTracesUrl: "http://localhost:4318/v1/traces",
-        otlpTracesSource: "settings",
+        otlpTracesUrl: undefined,
         otlpMetricsSource: "settings",
         otlpLogsSource: "settings",
       });
@@ -673,7 +671,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         derivedPaths.settingsPath,
         `${JSON.stringify({
           observability: {
-            otlpTracesUrl: "http://localhost:4318/v1/traces",
+            otlpTracesUrl: undefined,
             otlpMetricsUrl: "http://localhost:4318/v1/metrics",
             otlpLogsUrl: "http://localhost:4318/v1/logs",
           },
@@ -724,7 +722,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         derivedPaths.settingsPath,
         `${JSON.stringify({
           observability: {
-            otlpTracesUrl: "http://localhost:4318/v1/traces",
+            otlpTracesUrl: undefined,
           },
         })}\n`,
       );
@@ -760,7 +758,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
       );
 
       expect(resolved.otelEnvironment.disabled).toBe(false);
-      expect(resolved.otlpTracesUrl).toBe("http://localhost:4318/v1/traces");
+      expect(resolved.otlpTracesUrl).toBeUndefined();
     }),
   );
 
@@ -870,7 +868,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
         authorization: "Bearer abc==",
         "x-tenant": "t3",
       });
-      expect(resolved.otlpTracesUrl).toBe("http://collector.internal:4318");
+      expect(resolved.otlpTracesUrl).toBeUndefined();
     }),
   );
 
@@ -1010,15 +1008,15 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           ),
         );
 
-        expect(resolved.otlpTracesUrl).toBe("http://t3:4318/v1/traces");
+        expect(resolved.otlpTracesUrl).toBeUndefined();
         expect(resolved.otlpTracesExport.headers).toEqual({ "x-key": "secret" });
-        expect(resolved.otlpMetricsUrl).toBe("http://otel-metrics:4318/custom");
+        expect(resolved.otlpMetricsUrl).toBeUndefined();
         expect(resolved.otlpMetricsExport).toEqual({
           ...DEFAULT_SIGNAL_EXPORT,
           protocol: "http/protobuf",
           headers: { "x-key": "otel" },
         });
-        expect(resolved.otlpLogsUrl).toBe("http://settings:4318/v1/logs");
+        expect(resolved.otlpLogsUrl).toBeUndefined();
         expect(resolved.otlpLogsExport.headers).toEqual({ "x-key": "secret" });
         expect(resolved).toMatchObject({
           otlpTracesVariable: "T3CODE_OTLP_TRACES_URL",
@@ -1073,7 +1071,7 @@ it.layer(NodeServices.layer)("cli config resolution", (it) => {
           ),
         );
 
-        expect(resolved.otlpTracesUrl).toBe("http://t3:4318/v1/traces");
+        expect(resolved.otlpTracesUrl).toBeUndefined();
         expect(resolved.otlpMetricsUrl).toBeUndefined();
         expect(resolved.otlpLogsUrl).toBeUndefined();
       }),

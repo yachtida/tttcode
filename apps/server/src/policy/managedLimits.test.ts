@@ -116,7 +116,7 @@ it.effect("allows the clients the policy lists", () =>
   }),
 );
 
-it.effect("tells clients Connect is off when the policy leaves out remote clients", () =>
+it.effect("TTTCode always tells clients Connect is off", () =>
   Effect.gen(function* () {
     const managed = yield* ManagedPolicy.fromDocument("/test/policy.json", {
       ...desktopAndLocal.document,
@@ -125,7 +125,7 @@ it.effect("tells clients Connect is off when the policy leaves out remote client
       clients: ["desktop", "local-browser"],
       connect: false,
     });
-    assert.isTrue(ManagedLimits.allowsConnect(policy({ clients: ["remote"] })));
+    assert.isFalse(ManagedLimits.allowsConnect(policy({ clients: ["remote"] })));
     assert.isFalse(ManagedLimits.allowsConnect(policy({ connect: false })));
   }),
 );

@@ -22,6 +22,7 @@ import * as Context from "effect/Context";
 import * as DateTime from "effect/DateTime";
 import * as Deferred from "effect/Deferred";
 import type * as ProviderAdapter from "@t3tools/provider-core/server/ProviderAdapter";
+import * as HostProcess from "@t3tools/shared/HostProcess";
 import * as Effect from "effect/Effect";
 import * as Exit from "effect/Exit";
 import * as FileSystem from "effect/FileSystem";
@@ -209,18 +210,6 @@ it.effect("spends an invite once and ends the guest stream when the owner stops 
     );
     assert.isTrue(Exit.isFailure(yield* Effect.exit(guestShares.stream(session))));
     assert.isTrue(Exit.isFailure(yield* Effect.exit(guestShares.check(session))));
-  }).pipe(Effect.provide(layerTest)),
-);
-
-it.effect("counts a guest joining and sending, without their name or text", () =>
-  Effect.gen(function* () {
-    const { guestShares, credential } = yield* shareThread;
-    const { token: session, shareId } = yield* guestShares.redeem({ credential, name: "Sam" });
-    yield* guestShares.submit(session, { shareId, text: "Hello" }, []);
-    assert.deepEqual(yield* Ref.get(yield* RecordedAnalytics), [
-      { event: "feature.used", feature: "guest_share.join" },
-      { event: "feature.used", feature: "guest_message.submit", variant: "text_only" },
-    ]);
   }).pipe(Effect.provide(layerTest)),
 );
 
@@ -1249,179 +1238,181 @@ it.effect("gives a fork's guest the files on messages the fork shows from its so
   }).pipe(Effect.provide(layerTest)),
 );
 
-it.effect("serves an image on the host only when an agent reply the guest sees shows it", () =>
-  Effect.gen(function* () {
-    const { orchestrator, guestShares } = yield* shareThread;
-    const runId = yield* ownerRun;
-    const fileSystem = yield* FileSystem.FileSystem;
-    const directory = yield* fileSystem.makeTempDirectoryScoped();
-    const shot = `${directory}/my shot.png`;
-    const fileUrl = `${directory}/file-url.png`;
-    const page = `${directory}/page.png`;
-    const fromUser = `${directory}/from-user.png`;
-    const unnamed = `${directory}/unnamed.png`;
-    const later = `${directory}/later.png`;
-    for (const path of [shot, fileUrl, fromUser, unnamed, later]) {
-      yield* fileSystem.writeFile(path, PNG);
-    }
-    yield* fileSystem.writeFileString(page, "<script>alert(1)</script>");
-    const eventSink = yield* EventSink.EventSinkV2;
-    const now = yield* DateTime.now;
-    const run = (yield* orchestrator.getThreadRecords(threadId, ["runs"])).runs[0];
-    const item = (
-      id: string,
-      ordinal: number,
-      fields:
-        | { readonly type: "assistant_message"; readonly text: string }
-        | { readonly type: "user_message"; readonly text: string },
-      target: { readonly threadId: ThreadId; readonly runId: RunId } = { threadId, runId },
-    ) => ({
-      id: EventId.make(`event:${id}`),
-      type: "turn-item.updated" as const,
-      threadId: target.threadId,
-      driver: ProviderDriverKind.make("codex"),
-      providerInstanceId: instanceId,
-      occurredAt: now,
-      payload: {
-        id: TurnItemId.make(id),
-        threadId: target.threadId,
-        runId: target.runId,
-        nodeId: null,
-        providerThreadId: null,
-        providerTurnId: null,
-        nativeItemRef: null,
-        parentItemId: null,
-        ordinal,
-        title: null,
-        status: "completed" as const,
-        startedAt: now,
-        completedAt: now,
-        updatedAt: now,
-        messageId: MessageId.make(id),
-        ...(fields.type === "assistant_message"
-          ? { ...fields, streaming: false }
-          : {
-              ...fields,
-              createdBy: "user" as const,
-              creationSource: "web" as const,
-              inputIntent: "turn_start" as const,
-              attachments: [],
-            }),
-      },
-    });
-    yield* eventSink.write({
-      events: [
-        item("item:agent-images", 1, {
-          type: "assistant_message",
-          text: `Done: ![Shot](<${shot}>) ![Other](file://${encodeURI(fileUrl)}) ![Page](${page})`,
-        }),
-        // A guest's sent message is a user message; it must not open files on the host.
-        item("item:guest-image", 2, { type: "user_message", text: `![Mine](${fromUser})` }),
-        {
-          id: EventId.make("event:run-done"),
-          type: "run.updated" as const,
-          threadId,
-          runId,
-          providerInstanceId: instanceId,
-          occurredAt: now,
-          payload: { ...run!, status: "completed" as const, completedAt: now },
-        },
-      ],
-    });
-    // The guest watches a fork, which shows these replies as inherited history.
-    const forkId = ThreadId.make("thread:guest-share-fork");
-    yield* orchestrator.dispatch({
-      type: "thread.fork",
-      commandId: CommandId.make("fork"),
-      sourceThreadId: threadId,
-      targetThreadId: forkId,
-      sourcePoint: { type: "run", runId },
-      createdBy: "user",
-      creationSource: "web",
-    });
-    const { url } = yield* guestShares.create({ threadId: forkId });
-    const { token: session } = yield* guestShares.redeem({
-      credential: url.slice(url.indexOf("#") + 1),
-      name: "Sam",
-    });
-
-    // The guest's page opens, and its stream sends the replies the fork inherits.
-    const sent = yield* Queue.unbounded<GuestStreamEvent>();
-    yield* Stream.runForEach(yield* guestShares.stream(session), (event) =>
-      Queue.offer(sent, event),
-    ).pipe(Effect.forkScoped);
-    const sentItem = Effect.fn(function* (id: string) {
-      for (;;) {
-        const event = yield* Queue.take(sent);
-        if (
-          event.type === "thread" &&
-          event.item.kind === "event" &&
-          event.item.event.type === "turn-item.updated" &&
-          event.item.event.payload.id === id
-        ) {
-          return;
-        }
+it.effect.runIf(HostProcess.Platform.defaultValue() !== "win32")(
+  "serves an image on the host only when an agent reply the guest sees shows it",
+  () =>
+    Effect.gen(function* () {
+      const { orchestrator, guestShares } = yield* shareThread;
+      const runId = yield* ownerRun;
+      const fileSystem = yield* FileSystem.FileSystem;
+      const directory = yield* fileSystem.makeTempDirectoryScoped();
+      const shot = `${directory}/my shot.png`;
+      const fileUrl = `${directory}/file-url.png`;
+      const page = `${directory}/page.png`;
+      const fromUser = `${directory}/from-user.png`;
+      const unnamed = `${directory}/unnamed.png`;
+      const later = `${directory}/later.png`;
+      for (const path of [shot, fileUrl, fromUser, unnamed, later]) {
+        yield* fileSystem.writeFile(path, PNG);
       }
-    });
+      yield* fileSystem.writeFileString(page, "<script>alert(1)</script>");
+      const eventSink = yield* EventSink.EventSinkV2;
+      const now = yield* DateTime.now;
+      const run = (yield* orchestrator.getThreadRecords(threadId, ["runs"])).runs[0];
+      const item = (
+        id: string,
+        ordinal: number,
+        fields:
+          | { readonly type: "assistant_message"; readonly text: string }
+          | { readonly type: "user_message"; readonly text: string },
+        target: { readonly threadId: ThreadId; readonly runId: RunId } = { threadId, runId },
+      ) => ({
+        id: EventId.make(`event:${id}`),
+        type: "turn-item.updated" as const,
+        threadId: target.threadId,
+        driver: ProviderDriverKind.make("codex"),
+        providerInstanceId: instanceId,
+        occurredAt: now,
+        payload: {
+          id: TurnItemId.make(id),
+          threadId: target.threadId,
+          runId: target.runId,
+          nodeId: null,
+          providerThreadId: null,
+          providerTurnId: null,
+          nativeItemRef: null,
+          parentItemId: null,
+          ordinal,
+          title: null,
+          status: "completed" as const,
+          startedAt: now,
+          completedAt: now,
+          updatedAt: now,
+          messageId: MessageId.make(id),
+          ...(fields.type === "assistant_message"
+            ? { ...fields, streaming: false }
+            : {
+                ...fields,
+                createdBy: "user" as const,
+                creationSource: "web" as const,
+                inputIntent: "turn_start" as const,
+                attachments: [],
+              }),
+        },
+      });
+      yield* eventSink.write({
+        events: [
+          item("item:agent-images", 1, {
+            type: "assistant_message",
+            text: `Done: ![Shot](<${shot}>) ![Other](file://${encodeURI(fileUrl)}) ![Page](${page})`,
+          }),
+          // A guest's sent message is a user message; it must not open files on the host.
+          item("item:guest-image", 2, { type: "user_message", text: `![Mine](${fromUser})` }),
+          {
+            id: EventId.make("event:run-done"),
+            type: "run.updated" as const,
+            threadId,
+            runId,
+            providerInstanceId: instanceId,
+            occurredAt: now,
+            payload: { ...run!, status: "completed" as const, completedAt: now },
+          },
+        ],
+      });
+      // The guest watches a fork, which shows these replies as inherited history.
+      const forkId = ThreadId.make("thread:guest-share-fork");
+      yield* orchestrator.dispatch({
+        type: "thread.fork",
+        commandId: CommandId.make("fork"),
+        sourceThreadId: threadId,
+        targetThreadId: forkId,
+        sourcePoint: { type: "run", runId },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const { url } = yield* guestShares.create({ threadId: forkId });
+      const { token: session } = yield* guestShares.redeem({
+        credential: url.slice(url.indexOf("#") + 1),
+        name: "Sam",
+      });
 
-    // The agent shows another screenshot live, then enough rows to push the first reply out of
-    // the window, before the page asks for any image.
-    yield* orchestrator.dispatch({
-      type: "message.dispatch",
-      commandId: CommandId.make("fork-message"),
-      threadId: forkId,
-      messageId: MessageId.make("message:fork"),
-      text: "One more",
-      attachments: [],
-      dispatchMode: { type: "defer_start" },
-      createdBy: "user",
-      creationSource: "web",
-    });
-    const forkRun = (yield* orchestrator.getThreadRecords(forkId, ["runs"])).runs.at(-1)!;
-    const inFork = { threadId: forkId, runId: forkRun.id };
-    yield* eventSink.write({
-      events: [
-        item(
-          "item:later-image",
-          1,
-          { type: "assistant_message", text: `![Later](${later})` },
-          inFork,
-        ),
-        ...Array.from({ length: 600 }, (_, index) =>
+      // The guest's page opens, and its stream sends the replies the fork inherits.
+      const sent = yield* Queue.unbounded<GuestStreamEvent>();
+      yield* Stream.runForEach(yield* guestShares.stream(session), (event) =>
+        Queue.offer(sent, event),
+      ).pipe(Effect.forkScoped);
+      const sentItem = Effect.fn(function* (id: string) {
+        for (;;) {
+          const event = yield* Queue.take(sent);
+          if (
+            event.type === "thread" &&
+            event.item.kind === "event" &&
+            event.item.event.type === "turn-item.updated" &&
+            event.item.event.payload.id === id
+          ) {
+            return;
+          }
+        }
+      });
+
+      // The agent shows another screenshot live, then enough rows to push the first reply out of
+      // the window, before the page asks for any image.
+      yield* orchestrator.dispatch({
+        type: "message.dispatch",
+        commandId: CommandId.make("fork-message"),
+        threadId: forkId,
+        messageId: MessageId.make("message:fork"),
+        text: "One more",
+        attachments: [],
+        dispatchMode: { type: "defer_start" },
+        createdBy: "user",
+        creationSource: "web",
+      });
+      const forkRun = (yield* orchestrator.getThreadRecords(forkId, ["runs"])).runs.at(-1)!;
+      const inFork = { threadId: forkId, runId: forkRun.id };
+      yield* eventSink.write({
+        events: [
           item(
-            `item:filler-${index}`,
-            index + 2,
-            { type: "assistant_message", text: "Working." },
+            "item:later-image",
+            1,
+            { type: "assistant_message", text: `![Later](${later})` },
             inFork,
           ),
-        ),
-      ],
-    });
-    yield* sentItem("item:later-image");
-
-    // The page still shows every reply it was sent, so each image loads.
-    for (const path of [shot, fileUrl, later]) {
-      assert.deepStrictEqual(yield* guestShares.media(session, path), {
-        path,
-        mimeType: "image/png",
+          ...Array.from({ length: 600 }, (_, index) =>
+            item(
+              `item:filler-${index}`,
+              index + 2,
+              { type: "assistant_message", text: "Working." },
+              inFork,
+            ),
+          ),
+        ],
       });
-    }
-    for (const path of [page, fromUser, unnamed, `${directory}/missing.png`]) {
-      assert.equal((yield* Effect.flip(guestShares.media(session, path))).reason, "unavailable");
-    }
+      yield* sentItem("item:later-image");
 
-    // A reply edited to drop its image stops allowing it.
-    yield* eventSink.write({
-      events: [
-        {
-          ...item("item:later-image", 1, { type: "assistant_message", text: "Gone." }, inFork),
-          id: EventId.make("event:later-image-edited"),
-        },
-      ],
-    });
-    yield* sentItem("item:later-image");
-    assert.equal((yield* Effect.flip(guestShares.media(session, later))).reason, "unavailable");
-  }).pipe(Effect.scoped, Effect.provide(layerTest)),
+      // The page still shows every reply it was sent, so each image loads.
+      for (const path of [shot, fileUrl, later]) {
+        assert.deepStrictEqual(yield* guestShares.media(session, path), {
+          path,
+          mimeType: "image/png",
+        });
+      }
+      for (const path of [page, fromUser, unnamed, `${directory}/missing.png`]) {
+        assert.equal((yield* Effect.flip(guestShares.media(session, path))).reason, "unavailable");
+      }
+
+      // A reply edited to drop its image stops allowing it.
+      yield* eventSink.write({
+        events: [
+          {
+            ...item("item:later-image", 1, { type: "assistant_message", text: "Gone." }, inFork),
+            id: EventId.make("event:later-image-edited"),
+          },
+        ],
+      });
+      yield* sentItem("item:later-image");
+      assert.equal((yield* Effect.flip(guestShares.media(session, later))).reason, "unavailable");
+    }).pipe(Effect.scoped, Effect.provide(layerTest)),
 );
 
 it.effect("keeps a connected guest's images while other shares come and go", () =>

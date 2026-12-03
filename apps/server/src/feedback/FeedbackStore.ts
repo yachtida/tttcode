@@ -85,7 +85,7 @@ const encodeTrace = Schema.encodeEffect(TraceJson);
 const decodeTrace = Schema.decodeUnknownEffect(TraceJson);
 
 /** The mode rule: nothing while Off, and only approved reports while When I ask. */
-export const allowedBy = (
+const allowedBy = (
   _mode: AgentFeedbackMode,
   _userRequested: boolean,
   _source: FeedbackSource,
