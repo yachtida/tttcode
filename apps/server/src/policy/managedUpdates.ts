@@ -1,8 +1,4 @@
-import {
-  managedNightlyDeniedMessage,
-  managedUpdatesMessage,
-  type ManagedPolicyDocument,
-} from "@t3tools/contracts";
+import type { ManagedPolicyDocument } from "@t3tools/contracts";
 import type { CliReleaseChannel } from "@t3tools/shared/cliRelease";
 
 /**
@@ -22,14 +18,8 @@ export function managedUpdateMirror(document: ManagedPolicyDocument | undefined)
  * Pass `targetChannel` when the caller picks the release; the desktop app gates its own channel.
  */
 export function managedUpdateRefusal(
-  document: ManagedPolicyDocument | undefined,
-  targetChannel?: CliReleaseChannel,
+  _document: ManagedPolicyDocument | undefined,
+  _targetChannel?: CliReleaseChannel,
 ): string | undefined {
-  const updates = document?.limits?.updates;
-  if (document === undefined || updates === undefined) return undefined;
-  if (updates.mode === "off") return managedUpdatesMessage(document.organization);
-  if (updates.allowNightly === false && targetChannel !== undefined && targetChannel !== "stable") {
-    return managedNightlyDeniedMessage(document.organization);
-  }
-  return undefined;
+  return "TTTCode does not include automatic or remote update installation. Install a new TTTCode build manually.";
 }

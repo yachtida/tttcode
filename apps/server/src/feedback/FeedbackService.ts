@@ -12,9 +12,7 @@ import * as Schema from "effect/Schema";
 import * as ToolFailures from "../mcp/ToolFailures.ts";
 import * as Threads from "../orchestration-v2/ThreadManagementService.ts";
 import * as Projects from "../project/ProjectService.ts";
-import * as Providers from "../provider/ProviderRegistry.ts";
 import * as Settings from "../serverSettings.ts";
-import { providerDimensions } from "../telemetry/ProviderDimensions.ts";
 import {
   FEEDBACK_AWAITING_APPROVAL_NOTE,
   FEEDBACK_SUBJECT_MESSAGE,
@@ -90,7 +88,6 @@ const make = Effect.fn("FeedbackService.make")(function* (
 ) {
   const threads = yield* Threads.ThreadManagementService;
   const projects = yield* Projects.ProjectService;
-  const providers = yield* Providers.ProviderRegistry;
   const settings = yield* Settings.ServerSettingsService;
   const random = yield* SecureRandom.SecureRandom;
   const store = yield* Store.FeedbackStore;
@@ -148,7 +145,6 @@ const make = Effect.fn("FeedbackService.make")(function* (
     };
     const id = yield* random.uuidV7();
     const runId = thread?.activeRunId ?? null;
-    const providerList = yield* providers.getProviders;
     if (!input.userRequested) {
       return yield* store.store({
         id,
@@ -160,10 +156,6 @@ const make = Effect.fn("FeedbackService.make")(function* (
           caller.threadId === undefined
             ? undefined
             : failures.latest(caller.threadId, subject, yield* Clock.currentTimeMillis),
-        dimensions:
-          caller.source === "mcp" && thread !== undefined
-            ? providerDimensions(providerList, thread.modelSelection)
-            : {},
       });
     }
 
@@ -203,9 +195,7 @@ const make = Effect.fn("FeedbackService.make")(function* (
           withText,
           sensitive,
           t3Tools: mcpToolNames(),
-          driverOf: (candidate) =>
-            providerList.find((provider) => provider.instanceId === candidate.providerInstanceId)
-              ?.driver,
+          driverOf: () => undefined,
           submittingRunId: run.id,
         });
       return { outline: build(false), conversation: build(true) };
