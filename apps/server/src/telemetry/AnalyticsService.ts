@@ -1,8 +1,10 @@
 import * as Context from "effect/Context";
 import * as Effect from "effect/Effect";
-import * as Layer from "effect/Layer";
 
-import type { TelemetryOwner } from "./Identify.ts";
+export interface TelemetryOwner {
+  readonly kind: "user" | "organization";
+  readonly id: string;
+}
 
 /**
  * TTTCode does not collect or transmit product analytics. This service remains only as a
@@ -23,14 +25,3 @@ export class AnalyticsService extends Context.Service<
     ) => Effect.Effect<void>;
   }
 >()("t3/telemetry/AnalyticsService") {}
-
-export const wslDistroFamily = (_distroName: string): string | undefined => undefined;
-
-export const layer = Layer.succeed(
-  AnalyticsService,
-  AnalyticsService.of({
-    record: Effect.fn("AnalyticsService.record")(() => Effect.succeed(false)),
-    flush: Effect.void,
-    recordOwners: Effect.fn("AnalyticsService.recordOwners")(() => Effect.void),
-  }),
-);
