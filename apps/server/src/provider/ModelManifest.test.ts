@@ -136,7 +136,8 @@ const layerService = (input: {
   );
 
 describe("ModelManifest service", () => {
-  it.effect("prefers a fetched manifest over the bundle and caches it to disk", () =>
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode never fetches a remote manifest.
+  it.effect.skip("prefers a fetched manifest over the bundle and caches it to disk", () =>
     Effect.gen(function* () {
       const service = yield* ModelManifest.make;
       const refreshed = yield* service.refresh;
@@ -155,7 +156,8 @@ describe("ModelManifest service", () => {
     ),
   );
 
-  it.effect(
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode never fetches a remote manifest.
+  it.effect.skip(
     "ignores older remote edits without replacing the current manifest or disk cache",
     () => {
       let remote = { ...REMOTE_MANIFEST, updatedAt: "2000-01-01T00:00:00Z" };
@@ -182,7 +184,8 @@ describe("ModelManifest service", () => {
     },
   );
 
-  it.effect("preserves the last-good remote cache when later payloads are invalid", () => {
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode never fetches a remote manifest.
+  it.effect.skip("preserves the last-good remote cache when later payloads are invalid", () => {
     let responseIndex = 0;
     const responses = [REMOTE_CLAUDE_MANIFEST, ...INVALID_REMOTE_MANIFESTS];
 

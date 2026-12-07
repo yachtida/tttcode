@@ -34,6 +34,12 @@ const KILL_SWITCHES: ReadonlyArray<KillSwitch> = [
     why: "hourly model manifest fetch from upstream's GitHub",
   },
   {
+    file: "packages/contracts/src/settings.ts",
+    pattern:
+      /enableProviderUpdateChecks: Schema\.Boolean\.pipe\(Schema\.withDecodingDefault\(Effect\.succeed\(false\)\)\)/u,
+    why: "provider CLI version lookups on startup (Antigravity, Muse, npm)",
+  },
+  {
     file: "apps/server/src/environment/ServerEnvironment.ts",
     pattern: /npmReleaseLookup: false,/u,
     why: "background npm registry release lookups",
