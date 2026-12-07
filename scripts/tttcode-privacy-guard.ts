@@ -36,7 +36,7 @@ const KILL_SWITCHES: ReadonlyArray<KillSwitch> = [
   {
     file: "packages/contracts/src/settings.ts",
     pattern:
-      /enableProviderUpdateChecks: Schema\.Boolean\.pipe\(Schema\.withDecodingDefault\(Effect\.succeed\(false\)\)\)/u,
+      /enableProviderUpdateChecks: Schema\.Boolean\.pipe\(\s*Schema\.withDecodingDefault\(Effect\.succeed\(false\)\),?\s*\)/u,
     why: "provider CLI version lookups on startup (Antigravity, Muse, npm)",
   },
   {
