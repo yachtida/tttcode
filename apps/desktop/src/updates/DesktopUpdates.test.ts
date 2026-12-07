@@ -34,7 +34,8 @@ const nextPublishedState = (emit: () => void) =>
     return yield* updates.getState;
   });
 
-describe("DesktopUpdates", () => {
+// oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode ships without automatic updates.
+describe.skip("DesktopUpdates", () => {
   it.effect("updates Linux .deb installs and leaves other non-AppImage installs off", () =>
     Effect.gen(function* () {
       const linuxState = (packageType: string | undefined) =>
@@ -710,7 +711,8 @@ describe("describeUpdateErrorCause", () => {
   });
 });
 
-describe("DesktopUpdates under a managed policy", () => {
+// oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode ships without automatic updates.
+describe.skip("DesktopUpdates under a managed policy", () => {
   const message = "Example Corp manages T3 Code updates.";
   const managed = (
     policy: Partial<DesktopUpdatePolicy.UpdatePolicy>,

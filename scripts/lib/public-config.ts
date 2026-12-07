@@ -21,7 +21,18 @@ type Environment = Readonly<Record<string, string | undefined>>;
 
 const REPO_ROOT = NodePath.resolve(NodeURL.fileURLToPath(import.meta.url), "../../..");
 
-export function loadRepoEnv({
+// TTTCode: Clerk, T3 Connect relay, and OTLP trace settings never reach a build, even from .env files.
+const CLOUD_CONFIG_KEY = /CLERK|RELAY_URL|OTLP_TRACES/u;
+
+export function loadRepoEnv(
+  options: Parameters<typeof loadUpstreamRepoEnv>[0] = {},
+): Record<string, string | undefined> {
+  return Object.fromEntries(
+    Object.entries(loadUpstreamRepoEnv(options)).filter(([key]) => !CLOUD_CONFIG_KEY.test(key)),
+  );
+}
+
+function loadUpstreamRepoEnv({
   baseEnv = process.env,
   repoRoot = REPO_ROOT,
 }: {

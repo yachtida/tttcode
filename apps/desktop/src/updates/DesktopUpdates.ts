@@ -348,6 +348,8 @@ function shouldBroadcastDownloadProgress(
   return nextStep !== previousStep || nextPercent === 100;
 }
 
+const TTTCODE_AUTO_UPDATES_DISABLED: boolean = true;
+
 function getAutoUpdateDisabledReason(args: {
   policy: DesktopUpdatePolicy.UpdatePolicy;
   isDevelopment: boolean;
@@ -358,6 +360,10 @@ function getAutoUpdateDisabledReason(args: {
   disabledByEnv: boolean;
   hasUpdateFeedConfig: boolean;
 }): string | null {
+  // TTTCode: never contact GitHub Releases or an update mirror.
+  if (TTTCODE_AUTO_UPDATES_DISABLED) {
+    return "TTTCode does not include automatic updates. Install a new TTTCode build manually.";
+  }
   if (args.policy.mode === "off") {
     return args.policy.message ?? "Updates are turned off on this machine.";
   }

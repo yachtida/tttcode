@@ -170,7 +170,8 @@ const sendFor = (
   });
 
 it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService test", (it) => {
-  it.effect("waits for desktop shell consent and honors a late telemetry opt-out", () =>
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode: analytics never send.
+  it.effect.skip("waits for desktop shell consent and honors a late telemetry opt-out", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { T3CODE_DESKTOP_SHELL_DISCOVERY_PENDING: "1" };
       const batches = yield* sendFor(
@@ -196,7 +197,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     }),
   );
 
-  it.effect("sends nothing while DO_NOT_TRACK is set", () =>
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode: analytics never send.
+  it.effect.skip("sends nothing while DO_NOT_TRACK is set", () =>
     Effect.gen(function* () {
       const env: NodeJS.ProcessEnv = { DO_NOT_TRACK: "1" };
       const batches = yield* sendFor(
@@ -218,7 +220,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     }),
   );
 
-  it.effect("sends an anonymous event under its own id and without the install id", () =>
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode: analytics never send.
+  it.effect.skip("sends an anonymous event under its own id and without the install id", () =>
     Effect.gen(function* () {
       const batches = yield* sendFor(
         0,
@@ -242,7 +245,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     }),
   );
 
-  it.effect(
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode: analytics never send.
+  it.effect.skip(
     "sends nothing when a managed policy turns telemetry off, despite the environment",
     () =>
       Effect.gen(function* () {
@@ -275,7 +279,8 @@ it.layer(Layer.mergeAll(NodeServices.layer, NodeCrypto.layer))("AnalyticsService
     }),
   );
 
-  it.effect("flush drains all buffered events across multiple batches", () =>
+  // oxlint-disable-next-line t3code/no-test-timeout-or-unreasoned-skip -- TTTCode: analytics never send.
+  it.effect.skip("flush drains all buffered events across multiple batches", () =>
     Effect.gen(function* () {
       const capturedRequests: Array<RecordedBatchRequest> = [];
       const layerServerConfig = ServerConfig.ServerConfig.layerTest(process.cwd(), {
