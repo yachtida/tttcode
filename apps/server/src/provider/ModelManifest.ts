@@ -28,6 +28,8 @@ import * as ModelCatalog from "@t3tools/provider-core/server/ModelCatalog";
 const MODEL_MANIFEST_URL =
   "https://raw.githubusercontent.com/pingdotgg/t3code/main/apps/server/src/provider/model-manifest.json";
 
+const TTTCODE_REMOTE_MANIFEST_ENABLED: boolean = false;
+
 const MANIFEST_TTL_MS = 60 * 60 * 1000;
 
 /** GitHub's raw CDN caches about this long, so a shorter window buys nothing. */
@@ -251,6 +253,8 @@ export const make = Effect.gen(function* () {
     const settings = yield* settingsService.getSettings.pipe(
       Effect.catchCause(() => Effect.succeed(null)),
     );
+    // TTTCode: the bundled manifest is authoritative; never fetch one from upstream's GitHub.
+    if (!TTTCODE_REMOTE_MANIFEST_ENABLED) return manifest;
     if (settings !== null && !settings.enableProviderUpdateChecks) return manifest;
 
     lastAttemptMs = now;

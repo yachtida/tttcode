@@ -28,6 +28,12 @@ const KILL_SWITCHES: ReadonlyArray<KillSwitch> = [
     why: "desktop update checks against GitHub Releases",
   },
   {
+    file: "apps/server/src/provider/ModelManifest.ts",
+    pattern:
+      /const TTTCODE_REMOTE_MANIFEST_ENABLED: boolean = false;[\s\S]*if \(!TTTCODE_REMOTE_MANIFEST_ENABLED\) return manifest;/u,
+    why: "hourly model manifest fetch from upstream's GitHub",
+  },
+  {
     file: "apps/server/src/environment/ServerEnvironment.ts",
     pattern: /npmReleaseLookup: false,/u,
     why: "background npm registry release lookups",
